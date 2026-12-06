@@ -1,0 +1,379 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Portfolio | Brand, Motion &amp; Technical Design</title>
+<meta name="description" content="Brand identity, 3D logo design, video editing, motion graphics, cloud diagrams and web automation.">
+<!--
+=====================================================================
+HOW TO ADD A NEW PROJECT
+=====================================================================
+Open projects.json and add a new object inside the [ ... ] array.
+Separate objects with a comma. No comma after the last one.
+Use straight quotes only (") and exact, case-sensitive file names.
+
+NEW IMAGE / DESIGN PROJECT
+  {
+    "id": "logo-15",
+    "title": "Project name",
+    "type": "image",
+    "category": "branding",
+    "description": "One or two sentences on what you made and its value.",
+    "media": "assets/images/Logo-15.jpg",
+    "link": "https://example.com/case-study"
+  }
+
+NEW VIDEO PROJECT
+  {
+    "id": "promo-6",
+    "title": "Project name",
+    "type": "video",
+    "category": "video",
+    "description": "One or two sentences on what you made and its value.",
+    "media": "assets/videos/promo-6.mp4",
+    "poster": "assets/images/Logo-1.png"
+  }
+
+"poster" and "link" are optional. Remove them if unused.
+Categories: "branding", "video", "technical".
+New category (e.g. "web"): use it in projects.json, then add one
+line to the CATEGORIES list in the script below.
+=====================================================================
+-->
+<style>
+:root {
+  --bg: #0e1220;
+  --surface: #171c30;
+  --surface-2: #1f2540;
+  --line: #2b3354;
+  --text: #eceef7;
+  --muted: #98a0c0;
+  --accent: #8fb4ff;
+  --accent-ink: #0e1220;
+  --danger: #ff9a8a;
+  --radius: 14px;
+}
+* { box-sizing: border-box; margin: 0; }
+html { scroll-behavior: smooth; }
+body {
+  background: var(--bg);
+  color: var(--text);
+  font-family: "Segoe UI", system-ui, -apple-system, Roboto, "Helvetica Neue", sans-serif;
+  line-height: 1.6;
+  -webkit-text-size-adjust: 100%;
+}
+a { color: var(--accent); }
+:focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; }
+
+.wrap { width: min(1200px, 100% - 2rem); margin-inline: auto; }
+
+header.hero { padding: clamp(2.5rem, 8vw, 5.5rem) 0 2rem; }
+.hero h1 {
+  font-size: clamp(2.1rem, 6.5vw, 4.2rem);
+  line-height: 1.05;
+  letter-spacing: -0.03em;
+  font-weight: 800;
+  max-width: 16ch;
+}
+.hero p { color: var(--muted); max-width: 56ch; margin-top: 1.1rem; font-size: 1.05rem; }
+
+.filters {
+  display: flex; flex-wrap: wrap; gap: .5rem;
+  padding: 1rem 0 1.5rem;
+  position: sticky; top: 0; z-index: 5;
+  background: linear-gradient(var(--bg) 80%, transparent);
+}
+.filters button {
+  font: inherit; font-size: .92rem; font-weight: 600;
+  color: var(--muted); background: var(--surface);
+  border: 1px solid var(--line); border-radius: 999px;
+  padding: .55rem 1.1rem; cursor: pointer;
+  transition: background .15s, color .15s, border-color .15s;
+}
+.filters button:hover { color: var(--text); border-color: var(--accent); }
+.filters button[aria-pressed="true"] {
+  background: var(--accent); color: var(--accent-ink); border-color: var(--accent);
+}
+
+#status { color: var(--muted); margin-bottom: 1rem; min-height: 1.6em; }
+#status.error {
+  color: var(--danger); background: var(--surface);
+  border: 1px solid var(--danger); border-radius: var(--radius);
+  padding: 1rem 1.2rem; line-height: 1.5;
+}
+
+.grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(290px, 1fr));
+  gap: 1.25rem;
+  padding-bottom: 4rem;
+}
+.card {
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  overflow: hidden;
+  display: flex; flex-direction: column;
+  transition: transform .2s, border-color .2s;
+}
+.card:hover { transform: translateY(-3px); border-color: var(--accent); }
+
+.frame {
+  aspect-ratio: 4 / 3;
+  background: var(--surface-2);
+  display: grid; place-items: center;
+  position: relative; overflow: hidden;
+}
+.frame img, .frame video {
+  width: 100%; height: 100%; display: block; background: #000;
+}
+.frame img { object-fit: contain; background: var(--surface-2); }
+.frame video { object-fit: contain; }
+.frame button.zoom {
+  all: unset; cursor: zoom-in; display: block; width: 100%; height: 100%;
+}
+.fallback {
+  color: var(--muted); font-size: .9rem; text-align: center; padding: 1rem;
+}
+.fallback code { color: var(--danger); word-break: break-all; }
+
+.body { padding: 1rem 1.1rem 1.2rem; display: flex; flex-direction: column; gap: .4rem; flex: 1; }
+.tag { font-size: .8rem; color: var(--accent); font-weight: 600; }
+.body h2 { font-size: 1.1rem; line-height: 1.3; }
+.body p { color: var(--muted); font-size: .94rem; }
+.body .more { margin-top: auto; padding-top: .4rem; font-weight: 600; font-size: .92rem; }
+
+/* Lightbox */
+dialog.lightbox {
+  border: 0; padding: 0; background: transparent; color: var(--text);
+  max-width: min(1000px, 94vw); width: 100%; max-height: 94vh; margin: auto;
+}
+dialog.lightbox::backdrop { background: rgba(5, 7, 14, .88); }
+.lb-inner { background: var(--surface); border-radius: var(--radius); overflow: hidden; border: 1px solid var(--line); }
+.lb-inner img { display: block; width: 100%; max-height: 72vh; object-fit: contain; background: #000; }
+.lb-text { padding: 1rem 1.2rem 1.2rem; }
+.lb-text h2 { font-size: 1.2rem; }
+.lb-text p { color: var(--muted); margin-top: .3rem; }
+.lb-close {
+  position: absolute; top: .6rem; right: .6rem; z-index: 2;
+  font: inherit; font-weight: 700; cursor: pointer;
+  background: var(--accent); color: var(--accent-ink);
+  border: 0; border-radius: 999px; padding: .5rem 1rem;
+}
+
+footer { border-top: 1px solid var(--line); color: var(--muted); padding: 1.5rem 0 2.5rem; font-size: .9rem; }
+
+@media (prefers-reduced-motion: reduce) {
+  * { transition: none !important; scroll-behavior: auto !important; }
+  .card:hover { transform: none; }
+}
+</style>
+</head>
+<body>
+
+<header class="hero">
+  <div class="wrap">
+    <h1>Brands, motion and diagrams that explain themselves.</h1>
+    <p>Freelance work in brand identity and 3D logo design, video editing and motion graphics, technical and cloud diagrams, and web and automation projects.</p>
+  </div>
+</header>
+
+<main class="wrap">
+  <nav class="filters" id="filters" aria-label="Filter projects"></nav>
+  <p id="status" role="status" aria-live="polite">Loading projects…</p>
+  <section class="grid" id="grid" aria-label="Projects"></section>
+</main>
+
+<footer>
+  <div class="wrap">Available for freelance work. Add your contact details here.</div>
+</footer>
+
+<dialog class="lightbox" id="lightbox" aria-label="Image preview">
+  <button class="lb-close" id="lbClose" type="button">Close</button>
+  <div class="lb-inner">
+    <img id="lbImg" alt="">
+    <div class="lb-text">
+      <h2 id="lbTitle"></h2>
+      <p id="lbDesc"></p>
+    </div>
+  </div>
+</dialog>
+
+<script>
+"use strict";
+
+// Filter buttons. "key" must match "category" in projects.json.
+// To add a category, add one line here (e.g. { key: "web", label: "Web & Automation" }).
+const CATEGORIES = [
+  { key: "all",       label: "All" },
+  { key: "branding",  label: "Branding & Logos" },
+  { key: "video",     label: "Video & Motion" },
+  { key: "technical", label: "Technical" }
+];
+
+const state = { projects: [], active: "all" };
+const $ = (id) => document.getElementById(id);
+const grid = $("grid"), statusEl = $("status"), filtersEl = $("filters");
+const lightbox = $("lightbox");
+
+function labelFor(key) {
+  const c = CATEGORIES.find((c) => c.key === key);
+  return c ? c.label : key.charAt(0).toUpperCase() + key.slice(1);
+}
+
+function setStatus(msg, isError) {
+  statusEl.textContent = msg;
+  statusEl.className = isError ? "error" : "";
+}
+
+function el(tag, props, children) {
+  const node = document.createElement(tag);
+  Object.assign(node, props || {});
+  (children || []).forEach((c) => node.append(c));
+  return node;
+}
+
+function fallback(path, what) {
+  const box = el("div", { className: "fallback" });
+  box.append("Could not load " + what + ":", document.createElement("br"), el("code", { textContent: path }));
+  return box;
+}
+
+function buildMedia(p) {
+  const frame = el("div", { className: "frame" });
+
+  if (p.type === "video") {
+    const v = el("video", { controls: true, preload: "metadata", playsInline: true });
+    v.setAttribute("playsinline", "");
+    if (p.poster) v.poster = p.poster;
+    v.src = p.media;
+    v.addEventListener("error", () => { frame.replaceChildren(fallback(p.media, "video")); }, { once: true });
+    frame.append(v);
+    return frame;
+  }
+
+  const img = el("img", { alt: p.title, loading: "lazy", decoding: "async" });
+  img.src = p.media;
+  img.addEventListener("error", () => { frame.replaceChildren(fallback(p.media, "image")); }, { once: true });
+  const btn = el("button", { className: "zoom", type: "button" }, [img]);
+  btn.setAttribute("aria-label", "Open larger preview of " + p.title);
+  btn.addEventListener("click", () => openLightbox(p));
+  frame.append(btn);
+  return frame;
+}
+
+function buildCard(p) {
+  const body = el("div", { className: "body" }, [
+    el("span", { className: "tag", textContent: labelFor(p.category) }),
+    el("h2", { textContent: p.title }),
+    el("p", { textContent: p.description })
+  ]);
+  if (p.link) {
+    body.append(el("a", {
+      className: "more", href: p.link, target: "_blank",
+      rel: "noopener noreferrer", textContent: "View project"
+    }));
+  }
+  return el("article", { className: "card" }, [buildMedia(p), body]);
+}
+
+function render() {
+  const list = state.active === "all"
+    ? state.projects
+    : state.projects.filter((p) => p.category === state.active);
+
+  grid.replaceChildren(...list.map(buildCard));
+
+  if (list.length === 0) {
+    setStatus("No projects in " + labelFor(state.active) + " yet. Pick another category.");
+  } else {
+    setStatus("Showing " + list.length + (list.length === 1 ? " project" : " projects") + ".");
+  }
+}
+
+function buildFilters() {
+  filtersEl.replaceChildren(...CATEGORIES.map((c) => {
+    const b = el("button", { type: "button", textContent: c.label });
+    b.setAttribute("aria-pressed", String(c.key === state.active));
+    b.addEventListener("click", () => {
+      state.active = c.key;
+      filtersEl.querySelectorAll("button").forEach((x) => x.setAttribute("aria-pressed", "false"));
+      b.setAttribute("aria-pressed", "true");
+      render();
+    });
+    return b;
+  }));
+}
+
+function openLightbox(p) {
+  $("lbImg").src = p.media;
+  $("lbImg").alt = p.title;
+  $("lbTitle").textContent = p.title;
+  $("lbDesc").textContent = p.description;
+  if (typeof lightbox.showModal === "function") lightbox.showModal();
+  else lightbox.setAttribute("open", "");
+}
+function closeLightbox() {
+  if (typeof lightbox.close === "function") lightbox.close();
+  else lightbox.removeAttribute("open");
+}
+$("lbClose").addEventListener("click", closeLightbox);
+lightbox.addEventListener("click", (e) => { if (e.target === lightbox) closeLightbox(); });
+lightbox.addEventListener("close", () => { $("lbImg").removeAttribute("src"); });
+
+async function load() {
+  buildFilters();
+
+  if (location.protocol === "file:") {
+    setStatus(
+      "This page was opened directly from your files (file://), so the browser blocks loading projects.json. " +
+      "Run it through a local server (for example, run \"python -m http.server\" in this folder and open http://localhost:8000) " +
+      "or host it on GitHub Pages.", true);
+    return;
+  }
+
+  let res;
+  try {
+    res = await fetch("./projects.json", { cache: "no-cache" });
+  } catch (err) {
+    setStatus("Could not reach projects.json. Check your connection and that the file sits next to index.html.", true);
+    return;
+  }
+
+  if (!res.ok) {
+    setStatus(
+      res.status === 404
+        ? "projects.json was not found (HTTP 404). Put it in the same folder as index.html."
+        : "projects.json failed to load (HTTP " + res.status + " " + res.statusText + ").", true);
+    return;
+  }
+
+  let data;
+  try {
+    data = JSON.parse(await res.text());
+  } catch (err) {
+    setStatus(
+      "projects.json has a syntax error: " + err.message + ". " +
+      "Check for a trailing comma, a missing comma between items, or curly quotes instead of straight quotes (\").", true);
+    return;
+  }
+
+  if (!Array.isArray(data)) {
+    setStatus("projects.json must be a list: it should start with [ and end with ].", true);
+    return;
+  }
+
+  state.projects = data.filter((p) => {
+    const ok = p && typeof p === "object" && p.title && p.media && (p.type === "image" || p.type === "video");
+    if (!ok) console.warn("Skipped an invalid project entry:", p);
+    return ok;
+  }).map((p) => ({ category: "other", description: "", ...p }));
+
+  render();
+}
+
+load();
+</script>
+</body>
+</html>
